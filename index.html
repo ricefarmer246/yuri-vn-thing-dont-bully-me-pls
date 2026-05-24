@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petals & Promises</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            body: ['Inter', 'ui-sans-serif', 'system-ui']
+          },
+          colors: {
+            roseveil: '#ffe8f0',
+            lavender: '#c9b6ff',
+            wine: '#9f1239',
+            petal: '#fb7185'
+          },
+          boxShadow: {
+            glow: '0 0 40px rgba(251, 113, 133, .34)'
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --glass: rgba(32, 16, 35, .62);
+      --line: rgba(255, 255, 255, .18);
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #fb7185 #2b1026;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(255, 180, 210, .38), transparent 32rem),
+        radial-gradient(circle at bottom right, rgba(157, 87, 255, .32), transparent 28rem),
+        linear-gradient(135deg, #321024 0%, #181022 48%, #350c1e 100%);
+    }
+
+    .screen {
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .bg-scene {
+      background-position: center;
+      background-size: cover;
+      filter: saturate(1.05) contrast(1.02);
+      transition: background-image .7s ease, filter .4s ease;
+    }
+
+    .bg-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(20, 8, 24, .12), rgba(20, 8, 24, .65)),
+        radial-gradient(circle at 50% 25%, transparent, rgba(20, 8, 24, .44));
+      pointer-events: none;
+    }
+
+    .glass {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .choice-button,
+    .menu-button,
+    .icon-button {
+      transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+    }
+
+    .choice-button:hover,
+    .menu-button:hover,
+    .icon-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, .42);
+      box-shadow: 0 12px 30px rgba(159, 18, 57, .28);
+    }
+
+    .sprite {
+      filter: drop-shadow(0 28px 38px rgba(0, 0, 0, .48));
+      transition: opacity .4s ease, transform .5s ease, filter .3s ease;
+    }
+
+    .sprite.inactive {
+      opacity: .58;
+      filter: grayscale(.25) drop-shadow(0 20px 32px rgba(0, 0, 0, .38));
+      transform: scale(.97);
+    }
+
+    .sprite.hidden-sprite {
+      opacity: 0;
+      transform: translateY(12px) scale(.95);
+      pointer-events: none;
+    }
+
+    .petal {
+      position: fixed;
+      top: -10vh;
+      width: 12px;
+      height: 8px;
+      border-radius: 70% 0 70% 0;
+      background: rgba(255, 168, 190, .78);
+      pointer-events: none;
+      animation: fall linear infinite;
+      z-index: 5;
+    }
+
+    @keyframes fall {
+      from { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+      10% { opacity: .8; }
+      to { transform: translate3d(var(--drift), 112vh, 0) rotate(520deg); opacity: 0; }
+    }
+
+    .typing::after {
+      content: "";
+      display: inline-block;
+      width: .55em;
+      height: 1em;
+      margin-left: .14em;
+      border-right: 2px solid #ffd1dc;
+      animation: blink .8s steps(2, start) infinite;
+      vertical-align: -0.12em;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .modal {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+    }
+
+    .modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cg-locked {
+      filter: blur(8px) grayscale(.85) brightness(.55);
+    }
+
+    @media (max-width: 760px) {
+      body {
+        overflow: auto;
+      }
+      .screen {
+        min-height: 100svh;
+      }
+      .sprite {
+        height: 48vh !important;
+        max-width: 48vw;
+      }
+      #spriteLayer {
+        align-items: flex-end;
+        padding-bottom: 15rem;
+      }
+      #dialoguePanel {
+        left: .75rem;
+        right: .75rem;
+        bottom: .75rem;
+      }
+    }
+  </style>
+</head>
+<body class="font-body text-white">
+  <main id="app" class="relative min-h-screen overflow-hidden">
+    <section id="ageGate" class="fixed inset-0 z-[70] flex items-center justify-center bg-[#140813]/95 p-5">
+      <div class="glass max-w-xl rounded-lg p-6 shadow-glow">
+        <p class="text-sm font-bold uppercase tracking-[.25em] text-rose-200">Adults Only</p>
+        <h2 class="mt-2 font-display text-4xl">18+ Content Notice</h2>
+        <p class="mt-4 leading-7 text-white/80">Petals & Promises contains mature romantic themes, sensual scenes, lingerie imagery, and implied sexual intimacy between adult characters.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button id="ageConfirmBtn" class="menu-button rounded-lg border border-rose-200/50 bg-rose-500/80 px-5 py-3 font-bold text-white">I am 18 or older</button>
+          <button id="ageExitBtn" class="menu-button rounded-lg border border-white/20 bg-white/10 px-5 py-3 font-bold text-white">Exit</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="titleScreen" class="screen relative flex items-center justify-center px-5">
+      <div class="absolute inset-0 bg-[url('assets/characters/scene1.jpg')] bg-cover bg-center opacity-45"></div>
+      <div class="absolute inset-0 bg-gradient-to-b from-[#1f0a20]/55 via-[#42112b]/50 to-[#140813]/90"></div>
+      <div class="relative z-10 w-full max-w-5xl">
+        <div class="max-w-2xl">
+          <p class="mb-4 inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold tracking-[.22em] text-rose-100">18+ ROMANCE VISUAL NOVEL</p>
+          <h1 class="font-display text-6xl font-extrabold leading-none text-white drop-shadow-lg md:text-8xl">Petals &<br><span class="text-rose-200">Promises</span></h1>
+          <p class="mt-6 max-w-xl text-lg leading-8 text-rose-50/90">A quiet yuri romance about art, homesickness, boundaries, and the slow trust two women build in the hours after class.</p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <button id="startBtn" class="menu-button rounded-lg border border-rose-200/50 bg-rose-500/80 px-6 py-3 font-bold text-white shadow-glow">Start Story</button>
+            <button id="continueBtn" class="menu-button rounded-lg border border-white/20 bg-white/10 px-6 py-3 font-bold text-white">Continue</button>
+            <button id="galleryBtnTitle" class="menu-button rounded-lg border border-white/20 bg-white/10 px-6 py-3 font-bold text-white">Gallery</button>
+            <button id="modelsBtnTitle" class="menu-button rounded-lg border border-white/20 bg-white/10 px-6 py-3 font-bold text-white">Models</button>
+          </div>
+          <p class="mt-5 text-sm text-white/70">Contains mature romantic themes, lingerie imagery descriptions, and implied intimacy. All characters are 18 or older.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen relative hidden">
+      <div id="background" class="bg-scene absolute inset-0"></div>
+
+      <div class="absolute left-3 top-3 z-20 flex flex-wrap gap-2 md:left-5 md:top-5">
+        <button id="saveBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">Save</button>
+        <button id="loadBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">Load</button>
+        <button id="autoBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">Auto Off</button>
+        <button id="soundBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">BGM Off</button>
+        <button id="galleryBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">Gallery</button>
+        <button id="modelsBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">Models</button>
+        <button id="homeBtn" class="icon-button rounded-lg border border-white/20 bg-black/30 px-3 py-2 text-sm font-semibold">Title</button>
+      </div>
+
+      <div id="spriteLayer" class="absolute inset-0 z-10 flex items-end justify-center gap-2 px-4">
+        <img id="spriteSora" alt="Sora" class="sprite hidden-sprite h-[82vh] object-contain" />
+      </div>
+
+      <div id="cgOverlay" class="modal absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4">
+        <div class="relative w-full max-w-5xl overflow-hidden rounded-lg border border-white/20 bg-black shadow-2xl">
+          <img id="cgImage" alt="CG scene" class="max-h-[82vh] w-full object-cover" />
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-5">
+            <p id="cgCaption" class="font-display text-2xl text-rose-100"></p>
+            <p class="text-sm text-white/75">Click to continue</p>
+          </div>
+        </div>
+      </div>
+
+      <section id="dialoguePanel" class="glass absolute inset-x-4 bottom-4 z-20 rounded-lg p-4 shadow-glow md:inset-x-10 md:bottom-8 md:p-5">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 id="speakerName" class="font-display text-2xl text-rose-100">Akari</h2>
+          <div id="chapterLabel" class="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-white/75">Chapter 1</div>
+        </div>
+        <p id="dialogueText" class="min-h-24 text-lg leading-8 text-white md:min-h-28 md:text-xl"></p>
+        <div id="choiceBox" class="mt-4 hidden grid-cols-1 gap-3 md:grid-cols-2"></div>
+        <div class="mt-3 flex items-center justify-between text-xs uppercase tracking-widest text-white/55">
+          <span id="hintText">Click anywhere in the dialogue box to progress</span>
+          <span id="saveStatus"></span>
+        </div>
+      </section>
+    </section>
+
+    <section id="galleryModal" class="modal fixed inset-0 z-50 overflow-auto bg-[#140813]/95 p-4 md:p-8">
+      <div class="mx-auto max-w-6xl">
+        <div class="mb-5 flex items-center justify-between gap-4">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-[.25em] text-rose-200">Unlocked Memories</p>
+            <h2 class="font-display text-4xl">Gallery</h2>
+          </div>
+          <button id="closeGalleryBtn" class="menu-button rounded-lg border border-white/20 bg-white/10 px-4 py-2 font-semibold">Close</button>
+        </div>
+        <div id="galleryGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <section id="modelsModal" class="modal fixed inset-0 z-50 overflow-auto bg-[#140813]/95 p-4 md:p-8">
+      <div class="mx-auto max-w-7xl">
+        <div class="mb-5 flex items-center justify-between gap-4">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-[.25em] text-rose-200">Character Designs</p>
+            <h2 class="font-display text-4xl">Model Sheets</h2>
+          </div>
+          <button id="closeModelsBtn" class="menu-button rounded-lg border border-white/20 bg-white/10 px-4 py-2 font-semibold">Close</button>
+        </div>
+        <div id="modelsGrid" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SAVE_KEY = 'petalsPromisesSaveV1';
+    const GALLERY_KEY = 'petalsPromisesGalleryV1';
+    const AGE_KEY = 'petalsPromisesAgeVerifiedV1';
+
+    const characterModels = {
+      Akari: {
+        role: 'Player heroine - shy transfer illustrator',
+        hair: '#8f4a2f',
+        hair2: '#d28662',
+        eyes: '#c96f2d',
+        skin: '#ffd7c2',
+        uniform: '#fff7ed',
+        accent: '#fb7185',
+        ribbon: '#be123c',
+        hairStyle: 'softBob',
+        image: 'assets/characters/akari.jpg',
+        uniformImage: 'assets/characters/akari-uniform.jpg',
+        notes: 'Warm chestnut bob, amber eyes, shy expression, soft curves, slightly oversized cardigan, ink-stained fingers.'
+      },
+      Sora: {
+        role: 'Student council president - elegant, guarded, passionate',
+        hair: '#f7f3ff',
+        hair2: '#bbb7d8',
+        eyes: '#8b5cf6',
+        skin: '#ffe1d2',
+        uniform: '#fdf2f8',
+        accent: '#9f1239',
+        ribbon: '#6d28d9',
+        hairStyle: 'longSilver',
+        image: 'assets/characters/sora.jpg',
+        uniformImage: 'assets/characters/sora-uniform.jpg',
+        notes: 'Very long silver hair, violet eyes, jeweled hair clip, composed posture, graceful student council presence.'
+      }
+    };
+
+    function svgData(svg) {
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    function expressionParts(model, expression) {
+      const blush = ['blush', 'aroused', 'breath'].includes(expression);
+      const lowered = ['aroused', 'breath'].includes(expression);
+      const eyeHeight = lowered ? 9 : 21;
+      const browLeft = '<path d="M203 240 Q225 230 249 238" fill="none" stroke="#35101c" stroke-width="4" stroke-linecap="round"/>';
+      const browRight = '<path d="M274 238 Q298 230 321 240" fill="none" stroke="#35101c" stroke-width="4" stroke-linecap="round"/>';
+      const mouth = expression === 'breath'
+        ? '<ellipse cx="262" cy="323" rx="12" ry="8" fill="#8f1d3b" opacity=".88"/>'
+        : '<path d="M240 322 Q262 332 286 322" fill="none" stroke="#8f1d3b" stroke-width="4" stroke-linecap="round"/>';
+      return `
+        ${blush ? '<ellipse cx="207" cy="306" rx="29" ry="13" fill="#fb7185" opacity=".38"/><ellipse cx="318" cy="306" rx="29" ry="13" fill="#fb7185" opacity=".38"/>' : ''}
+        ${browLeft}${browRight}
+        <ellipse cx="225" cy="266" rx="19" ry="${eyeHeight}" fill="#fff"/>
+        <ellipse cx="300" cy="266" rx="19" ry="${eyeHeight}" fill="#fff"/>
+        <ellipse cx="226" cy="267" rx="11" ry="${Math.max(5, eyeHeight - 3)}" fill="${model.eyes}"/>
+        <ellipse cx="301" cy="267" rx="11" ry="${Math.max(5, eyeHeight - 3)}" fill="${model.eyes}"/>
+        <circle cx="231" cy="259" r="4.5" fill="#fff"/>
+        <circle cx="306" cy="259" r="4.5" fill="#fff"/>
+        <path d="M263 282 Q253 304 263 308 Q272 305 268 298" fill="none" stroke="#d58d83" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+        ${mouth}
+      `;
+    }
+
+    function makeSprite(name, expression = 'calm') {
+      const model = characterModels[name];
+      const isSora = name === 'Sora';
+      const isAkari = name === 'Akari';
+      const extraFlush = ['aroused', 'breath'].includes(expression) ? '.5' : '.24';
+      const backHair = isSora
+        ? '<path d="M157 165 C108 254 119 512 151 744 C176 821 224 838 245 809 C224 625 221 350 238 164 Z" fill="url(#hair)" opacity=".98"/><path d="M363 165 C412 254 401 512 369 744 C344 821 296 838 275 809 C296 625 299 350 282 164 Z" fill="url(#hair)" opacity=".98"/><path d="M199 132 C229 88 296 88 326 132 C308 171 216 171 199 132 Z" fill="url(#hair)" opacity=".98"/>'
+        : '<path d="M163 174 C125 237 134 424 171 548 C191 612 229 634 248 608 C228 474 222 300 238 174 Z" fill="url(#hair)" opacity=".98"/><path d="M357 174 C395 237 386 424 349 548 C329 612 291 634 272 608 C292 474 298 300 282 174 Z" fill="url(#hair)" opacity=".98"/>';
+      const frontHair = isSora
+          ? '<path d="M156 213 C185 112 335 101 367 213 C329 184 293 187 262 214 C227 184 190 187 156 213 Z" fill="url(#hair)"/><path d="M229 125 C219 211 185 253 151 297" fill="none" stroke="${model.hair2}" stroke-width="20" stroke-linecap="round" opacity=".55"/><path d="M292 121 C322 205 348 252 381 303" fill="none" stroke="${model.hair2}" stroke-width="17" stroke-linecap="round" opacity=".48"/>'
+          : '<path d="M157 214 C186 118 336 116 365 214 C326 190 289 192 262 216 C224 190 189 190 157 214 Z" fill="url(#hair)"/><path d="M219 136 C213 206 187 247 148 287" fill="none" stroke="${model.hair2}" stroke-width="20" stroke-linecap="round" opacity=".55"/>';
+      const cardigan = isAkari ? `<path d="M169 420 C139 507 139 633 162 739 L200 728 C189 616 193 505 222 424 Z" fill="#f7c4d4" opacity=".92"/><path d="M351 420 C381 507 381 633 358 739 L320 728 C331 616 327 505 298 424 Z" fill="#f7c4d4" opacity=".92"/>` : '';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="90 80 340 780">
+          <defs>
+            <linearGradient id="hair" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="${model.hair2}"/><stop offset="1" stop-color="${model.hair}"/>
+            </linearGradient>
+            <linearGradient id="cloth" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="${model.uniform}"/><stop offset="1" stop-color="${model.accent}"/>
+            </linearGradient>
+            <linearGradient id="skinShade" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="${model.skin}"/><stop offset="1" stop-color="#efb29d"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="260" cy="840" rx="138" ry="24" fill="#000" opacity=".24"/>
+          <path d="M218 642 C210 710 207 774 210 826 L242 826 C248 758 252 703 260 650 Z" fill="url(#skinShade)"/>
+          <path d="M302 642 C310 710 313 774 310 826 L278 826 C272 758 268 703 260 650 Z" fill="url(#skinShade)"/>
+          <path d="M198 816 C212 805 236 807 251 827 C237 840 205 841 185 833 C187 825 191 820 198 816 Z" fill="${model.accent}"/>
+          <path d="M322 816 C308 805 284 807 269 827 C283 840 315 841 335 833 C333 825 329 820 322 816 Z" fill="${model.accent}"/>
+          <path d="M181 420 C163 486 152 565 140 696" fill="none" stroke="url(#skinShade)" stroke-width="32" stroke-linecap="round"/>
+          <path d="M339 420 C357 486 368 565 380 696" fill="none" stroke="url(#skinShade)" stroke-width="32" stroke-linecap="round"/>
+          <path d="M191 397 C209 369 236 357 260 357 C284 357 311 369 329 397 L352 615 C323 642 198 642 168 615 Z" fill="url(#cloth)" stroke="#fff" stroke-opacity=".45" stroke-width="4"/>
+          ${cardigan}
+          <path d="M194 410 L260 552 L327 410 L294 394 L260 470 L226 394 Z" fill="#fff" opacity=".88"/>
+          <path d="M231 452 L260 520 L292 452 L277 441 L260 466 L244 441 Z" fill="${model.ribbon}" opacity=".95"/>
+          <path d="M168 610 C214 648 305 648 352 610 L376 697 C322 730 197 730 144 697 Z" fill="${model.accent}" opacity=".9"/>
+          <path d="M234 339 C238 372 282 372 286 339 L286 393 C281 410 239 410 234 393 Z" fill="url(#skinShade)"/>
+          ${backHair}
+          <path d="M169 205 C178 133 343 128 353 205 C371 299 329 366 261 367 C194 366 151 299 169 205 Z" fill="url(#skinShade)" stroke="#f9c9b8" stroke-opacity=".4" stroke-width="3"/>
+          ${expressionParts(model, expression)}
+          <ellipse cx="262" cy="352" rx="48" ry="14" fill="${model.accent}" opacity="${extraFlush}"/>
+          ${frontHair}
+          <path d="M169 224 C151 237 150 278 173 290" fill="none" stroke="${model.skin}" stroke-width="15" stroke-linecap="round"/>
+          <path d="M351 224 C369 237 370 278 347 290" fill="none" stroke="${model.skin}" stroke-width="15" stroke-linecap="round"/>
+          <path d="M206 395 C224 414 296 414 314 395" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="3" stroke-linecap="round"/>
+        </svg>`;
+      return svgData(svg);
+    }
+
+    function makeModelSheet(name) {
+      const model = characterModels[name];
+      const expressions = name === 'Sora' ? ['calm', 'blush', 'aroused', 'breath'] : ['calm', 'blush'];
+      const swatches = [model.hair, model.hair2, model.eyes, model.skin, model.uniform, model.accent, model.ribbon];
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720">
+          <rect width="1200" height="720" fill="#211021"/>
+          <rect x="24" y="24" width="1152" height="672" rx="28" fill="#fff1f2" opacity=".08" stroke="#ffd1dc" stroke-opacity=".35"/>
+          <text x="64" y="86" fill="#fff" font-family="Georgia, serif" font-size="52" font-weight="700">${name}</text>
+          <text x="64" y="122" fill="#fecdd3" font-family="Arial, sans-serif" font-size="24">${model.role}</text>
+          <text x="64" y="158" fill="#fff" font-family="Arial, sans-serif" font-size="20">${model.notes}</text>
+          <text x="64" y="190" fill="#fecdd3" font-family="Arial, sans-serif" font-size="19" font-weight="700">School uniform sprite variants</text>
+          ${expressions.map((expr, i) => `
+            <image href="${makeSprite(name, expr)}" x="${62 + i * 260}" y="205" width="246" height="390"/>
+            <text x="${185 + i * 260}" y="620" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="24" font-weight="700">${expr}</text>
+          `).join('')}
+          <text x="64" y="650" fill="#fecdd3" font-family="Arial, sans-serif" font-size="22" font-weight="700">Palette</text>
+          ${swatches.map((color, i) => `<rect x="${160 + i * 56}" y="626" width="38" height="38" rx="8" fill="${color}" stroke="#fff" stroke-opacity=".35"/>`).join('')}
+        </svg>`;
+      return svgData(svg);
+    }
+
+    // Central asset registry. Uses the local assets/characters and assets/cg folders.
+    const assets = {
+      bg: {
+        gate: 'assets/cg/festival-afterparty.jpg',
+        corridor: 'assets/characters/scene1.jpg',
+        atelier: 'assets/cg/artroom-kiss.jpg',
+        dorm: 'assets/characters/seggs.jpg',
+        festival: 'assets/cg/festival-afterparty.jpg',
+        rooftop: 'assets/cg/true-ending.jpg'
+      },
+      sprites: {
+        Sora: {
+          calm: 'assets/characters/sora.jpg',
+          blush: 'assets/characters/sora.jpg',
+          aroused: 'assets/characters/sora.jpg',
+          breath: 'assets/characters/sora.jpg'
+        }
+      },
+      cg: {
+        collision: {
+          title: 'First Collision',
+          src: 'assets/cg/collision.jpg',
+          nsfw: false
+        },
+        artroomKiss: {
+          title: 'After-Hours Kiss',
+          src: 'assets/characters/scene1.jpg',
+          nsfw: false
+        },
+        whiteLace: {
+          title: 'White Lace Promise',
+          src: 'assets/characters/seggs.jpg',
+          nsfw: true
+        },
+        festivalAfterparty: {
+          title: 'Festival Night',
+          src: 'assets/cg/festival-afterparty.jpg',
+          nsfw: true
+        },
+        trueEnding: {
+          title: 'Petals & Promises',
+          src: 'assets/characters/seggs.jpg',
+          nsfw: true
+        }
+      }
+    };
+
+    const state = {
+      index: 0,
+      intimacy: 0,
+      flags: {},
+      auto: false,
+      sound: false,
+      typing: false,
+      currentText: '',
+      unlocked: loadGallery()
+    };
+
+    const el = {
+      titleScreen: document.getElementById('titleScreen'),
+      ageGate: document.getElementById('ageGate'),
+      gameScreen: document.getElementById('gameScreen'),
+      background: document.getElementById('background'),
+      speaker: document.getElementById('speakerName'),
+      dialogue: document.getElementById('dialogueText'),
+      chapter: document.getElementById('chapterLabel'),
+      choices: document.getElementById('choiceBox'),
+      saveStatus: document.getElementById('saveStatus'),
+      autoBtn: document.getElementById('autoBtn'),
+      soundBtn: document.getElementById('soundBtn'),
+      cgOverlay: document.getElementById('cgOverlay'),
+      cgImage: document.getElementById('cgImage'),
+      cgCaption: document.getElementById('cgCaption'),
+      galleryModal: document.getElementById('galleryModal'),
+      galleryGrid: document.getElementById('galleryGrid'),
+      modelsModal: document.getElementById('modelsModal'),
+      modelsGrid: document.getElementById('modelsGrid'),
+      sprites: {
+        Sora: document.getElementById('spriteSora')
+      }
+    };
+
+    // Main route script. Choices quietly shape later scenes and endings.
+    const script = [
+      { chapter: 'Prologue', bg: 'gate', speaker: 'Narration', text: 'Saint Orphia Art Academy sat above the city, close enough to hear traffic in the evening and far enough away to feel like a different life. Everyone here was eighteen or older, already serious about art, portfolios, and the futures they were trying to earn.' },
+      { speaker: 'Akari', text: 'My name is Akari Hayashi. I transferred with two suitcases, a tablet full of unfinished sketches, and the very private fear that I had been admitted by mistake.' },
+      { cg: 'collision', speaker: 'Narration', text: 'On your first morning, you rounded a corridor too quickly and bumped into Sora Takahashi, the student council president carrying a stack of festival forms.' },
+      { speaker: 'Sora', sprite: { Sora: 'calm' }, text: 'Are you hurt?' },
+      { speaker: 'Akari', text: 'No. I am just mortified. I am sorry about the papers.' },
+      { speaker: 'Sora', sprite: { Sora: 'blush' }, text: 'The papers can be re-sorted. First days are harder to repair, so breathe for a second.' },
+      { choice: [
+        { text: 'Admit you are overwhelmed by the school.', intimacy: 1, flag: 'honestFirstDay' },
+        { text: 'Thank her and help gather the papers.', intimacy: 0, flag: 'steadyStart' },
+        { text: 'Make a small joke about dramatic transfers.', intimacy: 0, flag: 'awkwardCharm' }
+      ]},
+      { chapter: 'Chapter 1', bg: 'corridor', speaker: 'Narration', text: 'By afternoon, the department assigned you to help Sora with the cultural festival mural. She had the planning notes; you had the illustration style the teachers wanted.' },
+      { bg: 'atelier', speaker: 'Sora', sprite: { Sora: 'calm' }, text: 'The deadline is tight. I do not expect perfection, but I do expect us to be honest when something is not working.' },
+      { speaker: 'Akari', text: 'That is fair. I am better at drawing than saying what I need.' },
+      { speaker: 'Sora', sprite: { Sora: 'blush' }, text: 'Then we can practice both.' },
+      { choice: [
+        { text: 'Ask for clear feedback on your draft.', intimacy: 1, flag: 'asksFeedback' },
+        { text: 'Offer to stay late and block out the composition.', intimacy: 2, flag: 'staysLate' },
+        { text: 'Keep the meeting strictly professional.', intimacy: 0, flag: 'professionalStart' }
+      ]},
+      { speaker: 'Narration', text: 'The next two weeks were ordinary in the way closeness often begins: shared erasers, vending machine coffee, quiet corrections, and the relief of being understood before you had to explain everything.' },
+      { speaker: 'Sora', sprite: { Sora: 'calm' }, text: 'Your figures lean toward each other even when the assignment does not ask them to.' },
+      { speaker: 'Akari', text: 'I guess I notice distance. Or the lack of it.' },
+      { speaker: 'Sora', sprite: { Sora: 'blush' }, text: 'That is useful for art. Complicated for people.' },
+      { choice: [
+        { text: 'Tell her you like working with her.', intimacy: 3, flag: 'gentleTrust' },
+        { text: 'Let your fingers brush hers, then ask if that is okay.', intimacy: 6, flag: 'firstTouch' },
+        { text: 'Change the subject before you blush too badly.', intimacy: 0, flag: 'keepsDistance' }
+      ]},
+      { chapter: 'Chapter 2', bg: 'atelier', speaker: 'Narration', text: 'A rainy Thursday kept the campus quiet. You stayed late to fix a section of the mural where the colors had dried muddy, and Sora stayed because she said two sets of eyes made fewer mistakes.' },
+      { speaker: 'Sora', sprite: { Sora: 'breath' }, text: 'I should tell you something before this gets more confusing. I like being here with you. Not only because of the mural.' },
+      { cg: 'artroomKiss', speaker: 'Narration', text: 'The first kiss happened after a long pause and a clear yes. It was nervous at first, then warmer, Sora\'s hand resting at your waist as if she was giving you time to move away.' },
+      { speaker: 'Akari', text: 'Sora...' },
+      { speaker: 'Sora', sprite: { Sora: 'aroused' }, text: 'We can stop. I need you to know that.' },
+      { choice: [
+        { text: 'Kiss her again, slow and certain.', intimacy: 8, flag: 'secondKiss' },
+        { text: 'Rest your forehead against hers and slow down.', intimacy: 3, flag: 'patientLove' },
+        { text: 'Say you need time to understand what you feel.', intimacy: -1, flag: 'needsTime' }
+      ]},
+      { speaker: 'Narration', text: 'After that, ordinary details became harder to ignore: Sora saving you a seat, your sleeves brushing at the sink, the careful way both of you checked the hallway before saying goodnight.' },
+      { bg: 'dorm', speaker: 'Sora', sprite: { Sora: 'blush' }, condition: s => s.intimacy >= 10, text: 'I brought the revised schedule. That is the practical reason. The honest reason is that I wanted to see you without everyone else needing something from me.' },
+      { cg: 'whiteLace', condition: s => s.intimacy >= 10, speaker: 'Narration', text: 'In your dorm room, the conversation softened. Sora loosened her blazer, white lace briefly visible beneath her blouse, and watched your face for hesitation before coming closer.' },
+      { condition: s => s.intimacy >= 10, speaker: 'Sora', sprite: { Sora: 'breath' }, text: 'I want this, but I do not want either of us pretending we are braver than we are.' },
+      { condition: s => s.intimacy >= 12, choice: [
+        { text: 'Ask what she wants, then follow her answer.', intimacy: 9, flag: 'whiteLaceScene' },
+        { text: 'Hold her close and keep the night gentle.', intimacy: 4, flag: 'gentleNight' }
+      ]},
+      { condition: s => s.flags.whiteLaceScene, speaker: 'Narration', text: 'The dorm room became a hush of warm breath, nervous laughter, and careful hands learning what trust felt like when it had time to answer.' },
+      { condition: s => s.flags.whiteLaceScene, speaker: 'Sora', sprite: { Sora: 'breath' }, text: 'I spend so much time being composed. With you, I want to be honest.' },
+      { condition: s => s.flags.whiteLaceScene, choice: [
+        { text: 'Let the night deepen naturally.', intimacy: 8, flag: 'adultTrust' },
+        { text: 'Let her set the pace.', intimacy: 7, flag: 'soraLeads' }
+      ]},
+      { condition: s => s.flags.adultTrust || s.flags.soraLeads, speaker: 'Narration', text: 'Afterward, you lay in the quiet with uniforms folded over a chair, rain soft against the window, and the strange calm of not having rushed.' },
+      { chapter: 'Chapter 3', bg: 'festival', speaker: 'Narration', text: 'Festival week was less cinematic than exhausting: sign-up sheets, missing extension cords, wet paint that refused to dry, and Sora answering questions with a smile that grew thinner by the hour.' },
+      { speaker: 'Akari', text: 'You have not eaten since noon.' },
+      { speaker: 'Sora', sprite: { Sora: 'calm' }, text: 'I had tea.' },
+      { speaker: 'Akari', text: 'That is not a meal. Sit for ten minutes. I can handle the touch-ups.' },
+      { choice: [
+        { text: 'Take over so Sora can rest.', intimacy: 3, flag: 'protectsSora' },
+        { text: 'Ask her privately if she is burning out.', intimacy: 5, flag: 'honestCare' },
+        { text: 'Keep working and trust her to manage herself.', intimacy: 0, flag: 'keepsWorking' }
+      ]},
+      { condition: s => s.intimacy >= 24, cg: 'festivalAfterparty', speaker: 'Narration', text: 'After the mural presentation, the two of you slipped away from the noise. Lanterns blurred through the windows while Sora leaned her shoulder against yours, too tired to pretend she did not need the contact.' },
+      { chapter: 'Finale', bg: 'rooftop', speaker: 'Narration', text: 'Later, you found a quiet stairwell landing above the courtyard. The mural was visible below, imperfect in a few places, better because two people had argued and adjusted until it felt alive.' },
+      { speaker: 'Sora', sprite: { Sora: 'calm' }, text: 'Before you arrived, I thought letting someone close would make me careless.' },
+      { speaker: 'Akari', text: 'Did it?' },
+      { speaker: 'Sora', sprite: { Sora: 'breath' }, text: 'No. It made me notice when I was lonely.' },
+      { choice: [
+        { text: 'Ask her to stay with you tonight.', intimacy: 10, flag: 'truePromise' },
+        { text: 'Ask to keep building this slowly.', intimacy: 3, flag: 'softPromise' },
+        { text: 'Admit you are scared and need more time.', intimacy: -2, flag: 'fearEnding' }
+      ]},
+      { ending: true }
+    ];
+
+    // Four endings based on intimacy and the player's final boundary choice.
+    const endings = {
+      true: [
+        { bg: 'dorm', cg: 'trueEnding', speaker: 'Narration', text: 'True Ending: Petals & Promises. Dawn found the room quiet and warm, the two of you wrapped together after a night that moved at the pace of trust. Nothing about it felt like a performance.' },
+        { speaker: 'Sora', sprite: { Sora: 'blush' }, text: 'I do not need us to be dramatic. I want breakfast, critiques, terrible vending machine coffee, and the confidence that I can knock on your door because I miss you.' },
+        { speaker: 'Akari', text: 'That sounds like a promise I can keep.' },
+        { speaker: 'Narration', text: 'Your final exhibition was not legendary. It was simply honest, and that made it matter: two signatures beneath a mural about learning how to reach back.' }
+      ],
+      passionate: [
+        { bg: 'atelier', speaker: 'Narration', text: 'Passionate Ending: After Hours. You and Sora kept choosing the quiet rooms after everyone left, learning how desire could be direct without becoming careless.' },
+        { speaker: 'Sora', sprite: { Sora: 'aroused' }, text: 'I like that you ask. I like that wanting you does not make me feel rushed.' },
+        { speaker: 'Narration', text: 'The future was still new, but each late evening made it easier to believe you could handle it honestly.' }
+      ],
+      tender: [
+        { bg: 'rooftop', speaker: 'Narration', text: 'Tender Ending: Slow Bloom. You and Sora chose patience, letting love unfold through gallery dates, shared lunches, and careful kisses when the hallway was empty.' },
+        { speaker: 'Sora', sprite: { Sora: 'blush' }, text: 'I can wait, Akari. Wanting you slowly is still wanting you.' },
+        { speaker: 'Narration', text: 'By the end of the term, your hands still trembled sometimes, but neither of you mistook that for failure.' }
+      ],
+      bittersweet: [
+        { bg: 'gate', speaker: 'Narration', text: 'Bittersweet Ending: Unsent Sketches. You were not ready, and Sora respected that. Nothing shattered; it simply became quieter between you.' },
+        { speaker: 'Akari', text: 'Some people arrive before you know how to meet them.' },
+        { speaker: 'Narration', text: 'Your sketchbook kept returning to silver hair in window light, not as regret exactly, but as proof that something real had almost happened.' }
+      ]
+    };
+
+    let activeScript = script;
+    let typeTimer = null;
+    let autoTimer = null;
+    let audioCtx = null;
+    let bgmNodes = [];
+
+    function clamp(value) {
+      return Math.max(0, Math.min(100, value));
+    }
+
+    function loadGallery() {
+      try {
+        return JSON.parse(localStorage.getItem(GALLERY_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveGallery() {
+      localStorage.setItem(GALLERY_KEY, JSON.stringify(state.unlocked));
+    }
+
+    function unlockCg(id) {
+      if (!id) return;
+      state.unlocked[id] = true;
+      saveGallery();
+    }
+
+    function showScreen(screen) {
+      el.titleScreen.classList.toggle('hidden', screen !== 'title');
+      el.gameScreen.classList.toggle('hidden', screen !== 'game');
+    }
+
+    function setBackground(id) {
+      if (!id) return;
+      el.background.style.backgroundImage = `url('${assets.bg[id]}')`;
+    }
+
+    function setSprites(spriteSpec = {}) {
+      Object.entries(el.sprites).forEach(([name, img]) => {
+        const expr = spriteSpec[name];
+        if (expr === null) {
+          img.classList.add('hidden-sprite');
+          return;
+        }
+        if (expr && assets.sprites[name]?.[expr]) {
+          img.src = assets.sprites[name][expr];
+          img.classList.remove('hidden-sprite');
+        }
+        img.classList.toggle('inactive', spriteSpec.active && spriteSpec.active !== name);
+      });
+    }
+
+    function updateStoryScore() {
+      state.intimacy = clamp(state.intimacy);
+    }
+
+    function typeText(text) {
+      clearTimeout(typeTimer);
+      clearTimeout(autoTimer);
+      state.typing = true;
+      state.currentText = text;
+      el.dialogue.classList.add('typing');
+      el.dialogue.textContent = '';
+      let i = 0;
+      const tick = () => {
+        el.dialogue.textContent = text.slice(0, i);
+        i += 1;
+        if (i <= text.length) {
+          typeTimer = setTimeout(tick, 18);
+        } else {
+          state.typing = false;
+          el.dialogue.classList.remove('typing');
+          maybeAuto();
+        }
+      };
+      tick();
+    }
+
+    function skipTyping() {
+      clearTimeout(typeTimer);
+      state.typing = false;
+      el.dialogue.classList.remove('typing');
+      el.dialogue.textContent = state.currentText;
+      maybeAuto();
+    }
+
+    function nextRenderableIndex(start) {
+      for (let i = start; i < activeScript.length; i += 1) {
+        const node = activeScript[i];
+        if (!node.condition || node.condition(state)) return i;
+      }
+      return activeScript.length - 1;
+    }
+
+    // Render one story node, respecting optional conditions for mature side scenes.
+    function renderNode() {
+      state.index = nextRenderableIndex(state.index);
+      const node = activeScript[state.index];
+      updateStoryScore();
+      el.choices.classList.add('hidden');
+      el.choices.innerHTML = '';
+      el.saveStatus.textContent = '';
+
+      if (node.ending) {
+        beginEnding();
+        return;
+      }
+
+      if (node.chapter) el.chapter.textContent = node.chapter;
+      if (node.bg) setBackground(node.bg);
+      if (node.sprite) setSprites({ ...node.sprite, active: node.speaker });
+      if (node.cg) showCg(node.cg);
+
+      if (node.choice) {
+        el.speaker.textContent = 'Choice';
+        typeText('What does Akari do?');
+        renderChoices(node.choice);
+        return;
+      }
+
+      el.speaker.textContent = node.speaker || 'Narration';
+      typeText(node.text || '');
+      playSfx('page');
+    }
+
+    function renderChoices(choices) {
+      el.choices.classList.remove('hidden');
+      choices.forEach((choice) => {
+        const button = document.createElement('button');
+        button.className = 'choice-button rounded-lg border border-white/20 bg-white/10 px-4 py-3 text-left font-semibold text-white';
+        button.textContent = choice.text;
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          state.intimacy += choice.intimacy || 0;
+          if (choice.flag) state.flags[choice.flag] = true;
+          playSfx('choice');
+          state.index = choice.next ?? state.index + 1;
+          renderNode();
+        });
+        el.choices.appendChild(button);
+      });
+    }
+
+    function progress() {
+      const node = activeScript[state.index];
+      if (el.cgOverlay.classList.contains('active')) {
+        hideCg();
+        return;
+      }
+      if (state.typing) {
+        skipTyping();
+        return;
+      }
+      if (node?.choice) return;
+      state.index += 1;
+      if (state.index >= activeScript.length) {
+        showScreen('title');
+        return;
+      }
+      renderNode();
+    }
+
+    function beginEnding() {
+      const endingKey = chooseEnding();
+      activeScript = endings[endingKey];
+      state.index = 0;
+      renderNode();
+      saveGame();
+    }
+
+    function chooseEnding() {
+      if (state.flags.truePromise && state.intimacy >= 40) return 'true';
+      if (state.intimacy >= 34) return 'passionate';
+      if (state.flags.softPromise || state.intimacy >= 18) return 'tender';
+      return 'bittersweet';
+    }
+
+    function showCg(id) {
+      const cg = assets.cg[id];
+      if (!cg) return;
+      unlockCg(id);
+      el.cgImage.src = cg.src;
+      el.cgImage.onerror = () => {
+        el.cgImage.onerror = null;
+        el.cgImage.src = 'assets/characters/sora.jpg';
+      };
+      el.cgCaption.textContent = cg.title + (cg.nsfw ? ' - Mature CG' : '');
+      el.cgOverlay.classList.add('active');
+      playSfx('chime');
+    }
+
+    function hideCg() {
+      el.cgOverlay.classList.remove('active');
+    }
+
+    // Persistent save: story position, route variables, and active ending branch.
+    function saveGame() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        index: state.index,
+        intimacy: state.intimacy,
+        flags: state.flags,
+        activeEnding: activeScript !== script ? chooseEnding() : null
+      }));
+      el.saveStatus.textContent = 'Saved';
+      setTimeout(() => el.saveStatus.textContent = '', 1200);
+    }
+
+    function loadGame() {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        el.saveStatus.textContent = 'No save found';
+        setTimeout(() => el.saveStatus.textContent = '', 1200);
+        return;
+      }
+      const data = JSON.parse(raw);
+      state.index = data.index || 0;
+      state.intimacy = data.intimacy || 0;
+      state.flags = data.flags || {};
+      activeScript = data.activeEnding ? endings[data.activeEnding] : script;
+      showScreen('game');
+      renderNode();
+    }
+
+    function newGame() {
+      state.index = 0;
+      state.intimacy = 0;
+      state.flags = {};
+      activeScript = script;
+      showScreen('game');
+      renderNode();
+    }
+
+    function maybeAuto() {
+      clearTimeout(autoTimer);
+      const node = activeScript[state.index];
+      if (state.auto && !node?.choice && !el.cgOverlay.classList.contains('active')) {
+        autoTimer = setTimeout(progress, 1800);
+      }
+    }
+
+    function renderGallery() {
+      el.galleryGrid.innerHTML = '';
+      Object.entries(assets.cg).forEach(([id, cg]) => {
+        const unlocked = state.unlocked[id];
+        const card = document.createElement('article');
+        card.className = 'overflow-hidden rounded-lg border border-white/15 bg-white/10';
+        card.innerHTML = `
+          <img class="h-56 w-full object-cover ${unlocked ? '' : 'cg-locked'}" src="${cg.src}" alt="${cg.title}">
+          <div class="p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-display text-xl text-rose-100">${unlocked ? cg.title : 'Locked Memory'}</h3>
+              <span class="rounded-full border border-white/15 px-2 py-1 text-xs uppercase tracking-wider text-white/70">${cg.nsfw ? 'Mature' : 'Story'}</span>
+            </div>
+            <p class="mt-2 text-sm text-white/65">${unlocked ? 'Unlocked through story choices.' : 'Continue the story to reveal this CG.'}</p>
+          </div>
+        `;
+        el.galleryGrid.appendChild(card);
+      });
+    }
+
+    function openGallery() {
+      renderGallery();
+      el.galleryModal.classList.add('active');
+    }
+
+    function closeGallery() {
+      el.galleryModal.classList.remove('active');
+    }
+
+    function renderModels() {
+      el.modelsGrid.innerHTML = '';
+      Object.keys(characterModels).forEach((name) => {
+        const model = characterModels[name];
+        const referenceImage = model.image || makeModelSheet(name);
+        const uniformImage = model.uniformImage || referenceImage;
+        const card = document.createElement('article');
+        card.className = 'overflow-hidden rounded-lg border border-white/15 bg-white/10';
+        card.innerHTML = `
+          <div class="grid grid-cols-1 gap-0 md:grid-cols-2">
+            <figure class="bg-black/30">
+              <img class="h-[34rem] w-full object-cover object-top" src="${referenceImage}" alt="${name} reference art">
+              <figcaption class="px-4 py-3 text-sm font-semibold uppercase tracking-widest text-rose-100">Reference Art</figcaption>
+            </figure>
+            <figure class="bg-black/30">
+              <img class="h-[34rem] w-full object-cover object-top" src="${uniformImage}" alt="${name} school uniform concept" onerror="this.src='${referenceImage}'; this.nextElementSibling.textContent='Uniform slot - add ${name.toLowerCase()}-uniform.jpg to replace this fallback';">
+              <figcaption class="px-4 py-3 text-sm font-semibold uppercase tracking-widest text-rose-100">School Uniform Slot</figcaption>
+            </figure>
+          </div>
+          <div class="p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-display text-2xl text-rose-100">${name}</h3>
+              <span class="rounded-full border border-white/15 px-3 py-1 text-xs uppercase tracking-wider text-white/70">${model.role.split(' - ')[0]}</span>
+            </div>
+            <p class="mt-2 text-sm leading-6 text-white/70">${model.notes}</p>
+          </div>
+        `;
+        el.modelsGrid.appendChild(card);
+      });
+    }
+
+    function openModels() {
+      renderModels();
+      el.modelsModal.classList.add('active');
+    }
+
+    function closeModels() {
+      el.modelsModal.classList.remove('active');
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    // Minimal procedural BGM and UI sounds keep the game self-contained.
+    function startBgm() {
+      ensureAudio();
+      stopBgm();
+      const master = audioCtx.createGain();
+      master.gain.value = 0.035;
+      master.connect(audioCtx.destination);
+      const notes = [261.63, 329.63, 392.0, 493.88];
+      notes.forEach((freq, index) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = index % 2 ? 'triangle' : 'sine';
+        osc.frequency.value = freq / (index === 3 ? 2 : 1);
+        gain.gain.value = 0.18 / (index + 1);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start();
+        bgmNodes.push(osc, gain, master);
+      });
+    }
+
+    function stopBgm() {
+      bgmNodes.forEach((node) => {
+        try {
+          if (node.stop) node.stop();
+          if (node.disconnect) node.disconnect();
+        } catch {}
+      });
+      bgmNodes = [];
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      el.soundBtn.textContent = state.sound ? 'BGM On' : 'BGM Off';
+      if (state.sound) startBgm();
+      else stopBgm();
+    }
+
+    function playSfx(kind) {
+      if (!state.sound) return;
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const now = audioCtx.currentTime;
+      const freq = kind === 'choice' ? 620 : kind === 'chime' ? 880 : 440;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+
+    function makePetals() {
+      for (let i = 0; i < 28; i += 1) {
+        const petal = document.createElement('span');
+        petal.className = 'petal';
+        petal.style.left = `${Math.random() * 100}vw`;
+        petal.style.animationDuration = `${8 + Math.random() * 9}s`;
+        petal.style.animationDelay = `${Math.random() * 8}s`;
+        petal.style.setProperty('--drift', `${(Math.random() - .5) * 18}vw`);
+        document.body.appendChild(petal);
+      }
+    }
+
+    document.getElementById('startBtn').addEventListener('click', newGame);
+    document.getElementById('continueBtn').addEventListener('click', loadGame);
+    document.getElementById('galleryBtnTitle').addEventListener('click', openGallery);
+    document.getElementById('galleryBtn').addEventListener('click', openGallery);
+    document.getElementById('closeGalleryBtn').addEventListener('click', closeGallery);
+    document.getElementById('modelsBtnTitle').addEventListener('click', openModels);
+    document.getElementById('modelsBtn').addEventListener('click', openModels);
+    document.getElementById('closeModelsBtn').addEventListener('click', closeModels);
+    document.getElementById('ageConfirmBtn').addEventListener('click', () => {
+      localStorage.setItem(AGE_KEY, 'true');
+      el.ageGate.classList.add('hidden');
+    });
+    document.getElementById('ageExitBtn').addEventListener('click', () => {
+      document.body.innerHTML = '<main class="flex min-h-screen items-center justify-center bg-[#140813] p-6 text-center text-white"><section><h1 class="font-display text-4xl">Petals & Promises</h1><p class="mt-4 text-white/70">This adult-rated game is only available to players 18 or older.</p></section></main>';
+    });
+    document.getElementById('saveBtn').addEventListener('click', (event) => { event.stopPropagation(); saveGame(); });
+    document.getElementById('loadBtn').addEventListener('click', (event) => { event.stopPropagation(); loadGame(); });
+    document.getElementById('homeBtn').addEventListener('click', (event) => { event.stopPropagation(); showScreen('title'); });
+    el.autoBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      state.auto = !state.auto;
+      el.autoBtn.textContent = state.auto ? 'Auto On' : 'Auto Off';
+      maybeAuto();
+    });
+    el.soundBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      toggleSound();
+    });
+    document.getElementById('dialoguePanel').addEventListener('click', progress);
+    el.cgOverlay.addEventListener('click', hideCg);
+    window.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') progress();
+      if (event.key.toLowerCase() === 's') saveGame();
+      if (event.key.toLowerCase() === 'g') openGallery();
+    });
+
+    makePetals();
+    updateStoryScore();
+    if (localStorage.getItem(AGE_KEY) === 'true') {
+      el.ageGate.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
